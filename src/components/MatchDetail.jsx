@@ -74,7 +74,7 @@ export default function MatchDetail({ match }) {
   }, [activeTab, loadCommentary]);
 
   const st = detail.status || detail.state || "";
-  const isLive = st === "LIVE" || st === "HT" || st === "INPLAY" || st === "1H" || st === "2H";
+  const isLive = st === "L" || st === "LIVE" || st === "HT" || st === "INPLAY" || st === "1H" || st === "2H";
   const isFinished = st === "FT" || st === "C" || st === "FINISHED";
   const kickoff = new Date(detail.kickoff_date || detail.starting_at);
 
