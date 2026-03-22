@@ -1,0 +1,62 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: isport
+  namespace: allam
+  labels:
+    app: isport
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: isport
+  template:
+    metadata:
+      labels:
+        app: isport
+    spec:
+      containers:
+      - name: isport
+        image: registry.gitlab.humain.com/humain/data-and-ai-modeling/applications/allam/isport:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "64Mi"
+          limits:
+            cpu: "200m"
+            memory: "128Mi"
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 3
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 30
+      imagePullSecrets:
+      - name: image-pull-secret
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: isport
+  namespace: allam
+  labels:
+    app: isport
+spec:
+  type: ClusterIP
+  selector:
+    app: isport
+  ports:
+  - port: 80
+    targetPort: 80
+    protocol: TCP

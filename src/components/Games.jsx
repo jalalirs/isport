@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { api } from "../api";
 
 function buildDates() {
   const dates = [];
@@ -84,7 +83,7 @@ function MatchRow({ match, onClick }) {
   );
 }
 
-export default function Games({ onSelectMatch }) {
+export default function Games({ onSelectMatch, api, league }) {
   const dates = useMemo(buildDates, []);
   const [selectedDate, setSelectedDate] = useState(dateKey(new Date()));
   const [allMatches, setAllMatches] = useState([]);
@@ -119,7 +118,7 @@ export default function Games({ onSelectMatch }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [api]);
 
   useEffect(() => {
     fetchMatches();

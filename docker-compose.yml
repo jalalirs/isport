@@ -1,0 +1,35 @@
+services:
+  # Sport Data API (Flask backend)
+  sport-data-api:
+    build:
+      context: ../sport-data-api
+      dockerfile: Dockerfile
+    ports:
+      - "8085:8080"
+    environment:
+      POSTGRES_DSN: postgresql://spl_user:spl_password@host.docker.internal:5433/sport_db
+      ALLOWED_LEAGUES: spl,epl,laliga,seriea,ligue1,bundesliga,ucl
+      PORT: "8080"
+      LOG_LEVEL: INFO
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # iSport Frontend (Vite dev server)
+  isport:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./src:/app/src
+      - ./index.html:/app/index.html
+      - ./vite.config.js:/app/vite.config.js
+    environment:
+      API_PROXY_TARGET: http://sport-data-api:8080
+    depends_on:
+      sport-data-api:
+        condition: service_healthy

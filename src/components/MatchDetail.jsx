@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
-import { api } from "../api";
+import MatchStats from "./MatchStats";
+import MatchLineups from "./MatchLineups";
+import H2H from "./H2H";
 
 const EVENT_ICONS = {
   goal: "\u26bd",
@@ -24,10 +26,19 @@ function EventRow({ event }) {
   );
 }
 
-export default function MatchDetail({ match }) {
+function getTabs(isLive, isFinished) {
+  if (isLive) return ["Events", "Stats", "Lineups", "Commentary"];
+  if (isFinished) return ["Summary", "Stats", "Lineups", "Events", "Commentary"];
+  return ["H2H", "Lineups"];
+}
+
+export default function MatchDetail({ match, api, league }) {
   const [detail, setDetail] = useState(match);
   const [events, setEvents] = useState([]);
-  const [activeTab, setActiveTab] = useState("summary");
+  const st0 = match.status || match.state || "";
+  const isLive0 = ["L", "LIVE", "HT", "INPLAY", "1H", "2H"].includes(st0);
+  const isFin0 = ["FT", "C", "FINISHED", "FT_PEN"].includes(st0);
+  const [activeTab, setActiveTab] = useState(getTabs(isLive0, isFin0)[0]);
   const [commentary, setCommentary] = useState([]);
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -118,30 +129,21 @@ export default function MatchDetail({ match }) {
         </div>
       </div>
 
-      {/* Sub-tabs */}
+      {/* Sub-tabs — vary by match state */}
       <div className="md-tabs">
-        <button
-          className={`md-tab ${activeTab === "summary" ? "active" : ""}`}
-          onClick={() => setActiveTab("summary")}
-        >
-          Summary
-        </button>
-        <button
-          className={`md-tab ${activeTab === "events" ? "active" : ""}`}
-          onClick={() => setActiveTab("events")}
-        >
-          Events
-        </button>
-        <button
-          className={`md-tab ${activeTab === "commentary" ? "active" : ""}`}
-          onClick={() => setActiveTab("commentary")}
-        >
-          Commentary
-        </button>
+        {getTabs(isLive, isFinished).map((tab) => (
+          <button
+            key={tab}
+            className={`md-tab ${activeTab === tab ? "active" : ""}`}
+            onClick={() => setActiveTab(tab)}
+          >
+            {tab}
+          </button>
+        ))}
       </div>
 
-      {/* Summary with video */}
-      {activeTab === "summary" && (
+      {/* Summary / Videos */}
+      {activeTab === "Summary" && (
         <div className="card">
           {highlightVideo?.youtube_video_id ? (
             <div className="video-embed">
@@ -155,58 +157,48 @@ export default function MatchDetail({ match }) {
           ) : (
             <div className="empty">No highlights available yet</div>
           )}
-
-          {/* Clip list if multiple videos */}
           {videos.length > 1 && (
             <div className="clip-list">
               {videos.filter((v) => v.youtube_video_id).map((v, i) => (
-                <a
-                  key={i}
-                  className="clip-item"
+                <a key={i} className="clip-item"
                   href={`https://www.youtube.com/watch?v=${v.youtube_video_id}${v.start_seconds ? `&t=${v.start_seconds}` : ""}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                  target="_blank" rel="noopener noreferrer">
                   <span className="clip-icon">&#9654;</span>
                   <span className="clip-title">{v.title || `Clip ${i + 1}`}</span>
                 </a>
               ))}
             </div>
           )}
-
-          {/* Key events below video */}
           {events.filter((e) =>
             ["goal", "penalty goal", "own goal", "red card"].includes(e.event_type?.toLowerCase())
           ).length > 0 && (
             <div className="summary-events">
               <h4>Key Events</h4>
               {events
-                .filter((e) =>
-                  ["goal", "penalty goal", "own goal", "red card"].includes(e.event_type?.toLowerCase())
-                )
-                .map((e, i) => (
-                  <EventRow key={i} event={e} />
-                ))}
+                .filter((e) => ["goal", "penalty goal", "own goal", "red card"].includes(e.event_type?.toLowerCase()))
+                .map((e, i) => <EventRow key={i} event={e} />)}
             </div>
           )}
         </div>
       )}
 
+      {/* Stats */}
+      {activeTab === "Stats" && <MatchStats matchId={matchId} api={api} />}
+
+      {/* Lineups */}
+      {activeTab === "Lineups" && <MatchLineups matchId={matchId} api={api} />}
+
       {/* Events */}
-      {activeTab === "events" && (
+      {activeTab === "Events" && (
         <div className="card">
           {loading && <div className="loader">Loading events...</div>}
-          {!loading && events.length === 0 && (
-            <div className="empty">No events yet</div>
-          )}
-          {events.map((e, i) => (
-            <EventRow key={i} event={e} />
-          ))}
+          {!loading && events.length === 0 && <div className="empty">No events yet</div>}
+          {events.map((e, i) => <EventRow key={i} event={e} />)}
         </div>
       )}
 
       {/* Commentary */}
-      {activeTab === "commentary" && (
+      {activeTab === "Commentary" && (
         <div className="card">
           {commentary.length === 0 && <div className="empty">No commentary available</div>}
           {commentary.map((c, i) => (
@@ -216,6 +208,11 @@ export default function MatchDetail({ match }) {
             </div>
           ))}
         </div>
+      )}
+
+      {/* H2H (pre-match) */}
+      {activeTab === "H2H" && (
+        <H2H api={api} team1={detail.home_team_id} team2={detail.away_team_id} />
       )}
     </div>
   );
